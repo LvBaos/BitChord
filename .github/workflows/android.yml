@@ -35,6 +35,23 @@ jobs:
           echo "keyPassword=${{ secrets.KEY_PASSWORD }}"
         } > keystore.properties
 
+    # Gradle's own NDK auto-download got a corrupt zip on the runner, so install
+    # it up front with sdkmanager, retrying a few times.
+    - name: Install NDK
+      run: |
+        SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+        rm -rf "$ANDROID_HOME/.temp" "$ANDROID_HOME/ndk/27.0.12077973"
+        for i in 1 2 3; do
+          if yes | "$SDKMANAGER" "ndk;27.0.12077973"; then
+            echo "NDK installed"
+            break
+          fi
+          echo "NDK install failed (attempt $i), retrying..."
+          rm -rf "$ANDROID_HOME/.temp" "$ANDROID_HOME/ndk/27.0.12077973"
+          sleep 5
+        done
+        ls "$ANDROID_HOME/ndk"
+
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
 
