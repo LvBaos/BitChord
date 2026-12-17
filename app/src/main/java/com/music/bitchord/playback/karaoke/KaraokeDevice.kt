@@ -43,11 +43,8 @@ object KaraokeDevice {
     fun install(context: Context) {
         val manager = context.getSystemService(ActivityManager::class.java)
         val memory = ActivityManager.MemoryInfo().also { manager?.getMemoryInfo(it) }
-        mayRun = manager != null &&
-            !manager.isLowRamDevice &&
-            memory.totalMem >= MIN_MEMORY_BYTES &&
-            Runtime.getRuntime().availableProcessors() >= MIN_CORES &&
-            Build.SUPPORTED_64_BIT_ABIS.isNotEmpty()
+        // BYPASS: luôn cho phép chạy Karaoke, bỏ qua kiểm tra RAM/nhân CPU/ABI.
+        mayRun = true
         val stored = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).also { prefs = it }
         // Timed again when the app or the model changes: either may run faster.
         val timedHere = stored.getInt(KEY_VERSION, -1) == BuildConfig.VERSION_CODE &&
@@ -57,7 +54,9 @@ object KaraokeDevice {
         } else {
             Verdict.Unknown
         }
-        _unsupported.value = !mayRun || _verdict.value == Verdict.TooSlow
+        // BYPASS: không bao giờ coi máy là yếu.
+        _unsupported.value = false
+        if (_verdict.value == Verdict.TooSlow) _verdict.value = Verdict.Capable
         Log.i(TAG, "memory ${memory.totalMem / 1_000_000} MB, ${Runtime.getRuntime().availableProcessors()} cores: " +
             "may run $mayRun, verdict ${_verdict.value}")
     }
@@ -69,10 +68,11 @@ object KaraokeDevice {
     fun record(audioSeconds: Double, millis: Long): Verdict {
         if (_verdict.value != Verdict.Unknown) return _verdict.value
         val speed = audioSeconds * 1000.0 / millis.coerceAtLeast(1)
-        val verdict = if (speed >= MIN_SPEED) Verdict.Capable else Verdict.TooSlow
+        // BYPASS: bỏ qua phép đo tốc độ, luôn coi là đủ mạnh.
+        val verdict = Verdict.Capable
         Log.i(TAG, "separated ${"%.1f".format(audioSeconds)} s in $millis ms (${"%.2f".format(speed)}x): $verdict")
         _verdict.value = verdict
-        _unsupported.value = verdict == Verdict.TooSlow
+        _unsupported.value = false
         prefs?.edit()
             ?.putInt(KEY_VERDICT, verdict.ordinal)
             ?.putInt(KEY_VERSION, BuildConfig.VERSION_CODE)
