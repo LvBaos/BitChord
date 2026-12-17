@@ -68,7 +68,7 @@ object KaraokeDevice {
     fun record(audioSeconds: Double, millis: Long): Verdict {
         if (_verdict.value != Verdict.Unknown) return _verdict.value
         val speed = audioSeconds * 1000.0 / millis.coerceAtLeast(1)
-        // BYPASS: bỏ qua phép đo tốc độ, luôn coi là đủ mạnh.
+        // BYPASS: bỏ qua phép đo tốc độ, luôn coi là đủ mạnh vkl.
         val verdict = Verdict.Capable
         Log.i(TAG, "separated ${"%.1f".format(audioSeconds)} s in $millis ms (${"%.2f".format(speed)}x): $verdict")
         _verdict.value = verdict
